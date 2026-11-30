@@ -231,3 +231,12 @@ Not established by this pass: that readers stay longer. That needs people, not t
 
 **Hosted CI Still Finds What Local Runs Miss**
 The redesign passed 165 local browser cases and then failed hosted Chromium on Ubuntu fonts, the same class of miss as the earlier font recovery. The earlier lesson was recorded but not applied: the new suite had no wide-font stress until CI failed. The stress variant is now part of the enlargement test. Separately, a one-in-three local failure was first dismissed as a flake after one green rerun; running the suite twice more showed it was a real race between the module and the stylesheet that readers on a slow link would have hit. An unexplained intermittent failure is a defect until proven otherwise. The background CI watcher also exited 0 on a failed run because its output was piped through `tail`; the job results were read directly instead.
+
+**Second Pass On The Look**
+The first scrolling world fixed the interaction and was still judged generated. The honest answer to "is it still vibecoded?" was yes, and the useful part was naming why: bordered boxes floating over art, text in a system font unrelated to the pixels, motion limited to a pan.
+
+- A different genre convention did more than restyling. Moving the text into a docked game dialogue box removed three boxes at once and changed what the page is.
+- A typeface must be read, not just loaded. The pixel face's 7, 5, and small C misread in stats and dates on the first capture ("GEC" as "GEO"). Limiting it by `unicode-range` and size fixed that; shipping it everywhere would have traded one generated look for an illegible one.
+- Hiding labels with `display: none` removed the links' names. axe caught it. Decorative compaction must be checked against the accessibility tree every time.
+- Daylight was first sketched ending at dusk. For someone whose story ends with enthusiasm at its highest, a sunset says the wrong thing; the tint ends in a golden afternoon instead. Visual metaphors carry claims too.
+- The art was not touched. Layers were added in front of it rather than splitting five SVGs by hand, which kept the change reviewable. The limit that remains is stated to the owner rather than disguised.

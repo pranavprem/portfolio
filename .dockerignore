@@ -18,6 +18,9 @@ app/templates/**
 app/static/**
 !app/static/story.css
 !app/static/story.js
+!app/static/fonts/
+app/static/fonts/**
+!app/static/fonts/pixelify-sans.ttf
 !app/static/art/
 app/static/art/**
 !app/static/art/goa.svg

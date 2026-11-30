@@ -83,6 +83,7 @@ def test_health_is_minimal_and_assets_have_conditional_caching(client, app):
         assert cached.data == b""
         assert_security_headers(cached)
     assert client.get("/static/story.js").mimetype in {"text/javascript", "application/javascript"}
+    assert client.get("/static/fonts/pixelify-sans.ttf").mimetype == "font/ttf"
 
 
 def test_rendered_static_urls_use_content_versions(client, app, parse_html):
@@ -348,10 +349,9 @@ def test_server_html_is_complete_semantic_and_links_are_reviewed(
     # Sound was explicitly rejected by the owner; the page has no media at all.
     assert not document.select("audio") and not document.select("video")
     controls = document.select("button")
-    assert len(controls) == 11
-    assert all(
-        "hotspot" in control["class"].split() and "hidden" in control for control in controls
-    )
+    assert len(controls) == 12
+    assert all("hidden" in control for control in controls)
+    assert sum("hotspot" in control["class"].split() for control in controls) == 11
     assert all(control.get("type") == "button" for control in controls)
     for tag, attrs in document.elements:
         assert tag not in {
@@ -383,6 +383,9 @@ def test_server_html_is_complete_semantic_and_links_are_reviewed(
                         "#object-cloud-terminal",
                         "#object-bot-console",
                         "#object-agent-nodes",
+                        "#drift-cloud",
+                        "#front-bush",
+                        "#front-tuft",
                     }
                 else:
                     assert attrs[name].startswith("/static/")
@@ -414,15 +417,17 @@ def test_route_leads_and_disclosures_are_server_rendered(client, parse_html, sto
     source = client.get("/").get_data(as_text=True)
     document = parse_html(source)
     cards = [card for chapter in story_document["chapters"] for card in chapter["cards"]]
-    route = re.search(r'<details class="route" id="route">(.*?)</details>', source, re.S)
+    route = re.search(r'<nav class="route" id="route"[^>]*>(.*?)</nav>', source, re.S)
     assert route is not None
     assert [link["href"] for link in parse_html(route[1]).select("a")] == [
         *("#moment-" + card["id"] for card in cards),
         "#epilogue",
     ]
-    # The route menu starts closed; every story disclosure starts open so the
-    # document is complete before, or without, the script.
-    assert "open" not in document.select("details", class_="route")[0]
+    # The route is a plain list until the script reveals its toggle; every story
+    # disclosure starts open so the document is complete before, or without, it.
+    toggle = document.select("button", id="route-toggle")[0]
+    assert "hidden" in toggle and toggle["aria-controls"] == "route-list"
+    assert len(document.select("ol", id="route-list")) == 1
     disclosures = document.select("details", class_="more") + document.select(
         "details", class_="extra"
     )

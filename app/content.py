@@ -16,7 +16,7 @@ MOODS = frozenset({"bright", "quiet", "fog"})
 BADGE_ART_KEYS = frozenset(
     {"spark", "flag", "leaf", "cup", "gear", "cloud", "heart", "bolt", "bot", "star"}
 )
-ASSET_EXTENSIONS = frozenset({".css", ".js", ".svg", ".png", ".webp", ".ico"})
+ASSET_EXTENSIONS = frozenset({".css", ".js", ".svg", ".png", ".webp", ".ico", ".ttf"})
 ID_PATTERN = re.compile(r"[a-z][a-z0-9-]{0,63}\Z")
 PUBLIC_LINK_PATTERN = re.compile(
     r"https://(?:github\.com/(?:pranavprem/[A-Za-z0-9][A-Za-z0-9_.-]*"
@@ -564,7 +564,7 @@ def build_asset_inventory(static_root: Path = STATIC_ROOT) -> frozenset[str]:
         _require(
             path.is_file() and path.suffix.lower() in ASSET_EXTENSIONS,
             "static",
-            "use only approved regular CSS, JS, SVG, PNG, WebP, or ICO files",
+            "use only approved regular CSS, JS, SVG, PNG, WebP, ICO, or TTF files",
         )
         inventory.add(relative.as_posix())
     return frozenset(inventory)

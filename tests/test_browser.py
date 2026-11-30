@@ -308,19 +308,17 @@ def test_scrolling_walks_between_stops_and_reduced_motion_steps(page, live_serve
           const from = document.getElementById('moment-college-unlocked');
           const to = document.getElementById('moment-java-unlocked');
           const left = () => world.getBoundingClientRect().left;
-          const stage = document.getElementById('stage');
-          const pinned = stage.clientHeight >= innerHeight - 1 ? 0 : stage.clientHeight;
           // Plain scrollTo throughout: Firefox re-applies a scrollIntoView target on
           // the next frame, which would undo the programmatic scroll that follows.
-          scrollTo(0, from.getBoundingClientRect().top + scrollY - pinned); await settle();
+          const top = node => node.getBoundingClientRect().top + scrollY;
+          scrollTo(0, top(from)); await settle();
           const start = left();
-          // Two thirds of the way through the reading area's approach to the next stop.
-          const reading = innerHeight - document.getElementById('stage').clientHeight;
-          scrollTo(0, to.getBoundingClientRect().top + scrollY - innerHeight + reading * 0.25);
-          await settle();
+          // A stop becomes current when its step is halfway up the window, and the
+          // walk fills the 45% of a step before that: stop 20% short of the switch.
+          scrollTo(0, top(to) - innerHeight * 0.7); await settle();
           const middle = left();
           const stop = document.getElementById('stage').dataset.stop;
-          scrollTo(0, to.getBoundingClientRect().top + scrollY - pinned); await settle();
+          scrollTo(0, top(to)); await settle();
           return {start, middle, stop, end: left()};
         }""")
 
@@ -384,29 +382,65 @@ def test_coldplay_cameo_is_a_gec_extra_with_the_exact_link(page, live_server):
     expect(extra.locator("a")).to_have_attribute("href", "https://youtu.be/ogItgrO9GSg?t=221")
 
 
-@pytest.mark.parametrize("width,height", [(375, 667), (1440, 1000)])
-def test_route_menu_jumps_anywhere_and_restores_focus(page, live_server, snapshots, width, height):
-    page.set_viewport_size({"width": width, "height": height})
+def test_route_menu_jumps_anywhere_and_restores_focus(page, live_server, snapshots):
+    page.set_viewport_size({"width": 375, "height": 667})
     page.emulate_media(reduced_motion="reduce")
     open_world(page, live_server)
-    summary = page.locator("#route > summary")
+    toggle = page.locator("#route-toggle")
     links = page.locator("#route a")
     expect(links).to_have_count(13)
-    summary.click()
+    expect(links.first).to_be_hidden()
+    assert toggle.bounding_box()["height"] >= 47.999
+    toggle.click()
+    expect(toggle).to_have_attribute("aria-expanded", "true")
     expect(links.first).to_be_visible()
-    box = links.nth(6).bounding_box()
-    assert box["height"] >= 47.999
+    assert links.nth(6).bounding_box()["height"] >= 47.999
     page.keyboard.press("Escape")
     expect(links.first).to_be_hidden()
-    expect(summary).to_be_focused()
-    summary.click()
+    expect(toggle).to_be_focused()
+    expect(toggle).to_have_attribute("aria-expanded", "false")
+    toggle.click()
     links.nth(6).click()
     expect(links.first).to_be_hidden()
     expect(page.locator("#stage")).to_have_attribute("data-stop", "sjsu-unlocked")
     assert_state(page, expected_states(snapshots)[7])
-    summary.click()
+    toggle.click()
     links.nth(12).click()
     expect(page.locator("#stage")).to_have_attribute("data-stop", "epilogue")
+
+
+def test_wide_route_is_a_rail_of_labelled_dots(page, live_server, snapshots):
+    page.set_viewport_size({"width": 1440, "height": 1000})
+    page.emulate_media(reduced_motion="reduce")
+    open_world(page, live_server)
+    expect(page.locator("#route-toggle")).to_be_hidden()
+    links = page.locator("#route a")
+    stage = page.locator("#stage").bounding_box()
+    boxes = [link.bounding_box() for link in links.all()]
+    assert len(boxes) == 13
+    for box in boxes:
+        assert box["width"] >= 24 and box["height"] >= 24
+        assert stage["y"] <= box["y"] and box["y"] + box["height"] <= stage["y"] + stage["height"]
+    # Each dot names its stop for assistive technology and shows it on focus.
+    expect(links.nth(3).locator(".route-title")).to_have_text("Four very busy years.")
+    links.nth(3).focus()
+    expect(links.nth(3).locator(".route-title")).to_be_visible()
+    links.nth(6).click()
+    expect(page.locator("#stage")).to_have_attribute("data-stop", "sjsu-unlocked")
+    expect(links.nth(6)).to_have_attribute("aria-current", "true")
+    assert_state(page, expected_states(snapshots)[7])
+
+
+def test_tabbing_into_another_stop_travels_there(page, live_server):
+    page.emulate_media(reduced_motion="reduce")
+    open_world(page, live_server)
+    go_to_stop(page, "moment-college-unlocked")
+    page.locator("#moment-college-unlocked details.more > summary").focus()
+    page.keyboard.press("Tab")
+    # Closed extras hide their contents, so the next stop's first control is next.
+    expect(page.locator("#stage")).to_have_attribute("data-stop", "java-unlocked")
+    expect(page.locator("#moment-java-unlocked details.more > summary")).to_be_focused()
+    expect(page.locator("#moment-java-unlocked .card")).to_be_in_viewport()
 
 
 def test_arrow_keys_step_between_stops_without_stealing_other_input(page, live_server):
@@ -423,7 +457,7 @@ def test_arrow_keys_step_between_stops_without_stealing_other_input(page, live_s
         page.keyboard.press(chord)
     settle(page)
     expect(stage).to_have_attribute("data-stop", "first-script")
-    page.locator("#route > summary").focus()
+    page.locator("#route a").first.focus()
     page.keyboard.press("ArrowRight")
     settle(page)
     expect(stage).to_have_attribute("data-stop", "first-script")
@@ -448,13 +482,12 @@ def test_layout_fits_without_sideways_scrolling(
             """id => {
               const section = document.getElementById(id);
               const box = node => node.getBoundingClientRect();
-              const stage = box(document.getElementById('stage'));
-              const overlay = stage.height >= innerHeight - 1;
               return {
                 scrollWidth: document.documentElement.scrollWidth,
                 heading: box(section.querySelector('h1, h2')),
                 lead: box(section.querySelector('.lead')),
-                readingTop: overlay ? 0 : stage.bottom,
+                card: box(section.querySelector('.card')),
+                current: section.classList.contains('is-current'),
                 fontSize: parseFloat(getComputedStyle(section.querySelector('.lead')).fontSize),
               };
             }""",
@@ -462,12 +495,12 @@ def test_layout_fits_without_sideways_scrolling(
         )
         assert layout["scrollWidth"] <= width, section_id
         assert layout["fontSize"] >= 16
-        # After a jump the heading is readable at once, clear of the pinned scene.
-        assert layout["heading"]["top"] >= layout["readingTop"] - 0.5, section_id
+        # After a jump the stop's dialogue is the one docked on screen, heading in view.
+        assert layout["current"], section_id
+        assert layout["card"]["top"] >= 0 and layout["card"]["bottom"] <= height + 0.5, section_id
+        assert layout["heading"]["top"] >= layout["card"]["top"], section_id
         assert layout["heading"]["bottom"] <= height, section_id
         assert layout["lead"]["left"] >= 0 and layout["lead"]["right"] <= width, section_id
-    for control in page.locator(".wordmark, #route > summary").all():
-        assert control.bounding_box()["height"] >= 47.999
 
 
 def test_default_route_is_short_and_links_are_the_reviewed_set(page, live_server, story_document):
@@ -628,7 +661,7 @@ def test_print_shows_the_linear_document_with_extras_open(
     page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
     page.emulate_media(media="print")
     expect(page.locator("#stage")).to_be_hidden()
-    expect(page.locator(".topbar")).to_be_hidden()
+    expect(page.locator("#route")).to_be_hidden()
     assert_complete_story(page, story_document, snapshots, visible=True)
     expect(page.locator(".chapter-stats").first).to_be_visible()
     page.emulate_media(media="screen")
@@ -664,7 +697,7 @@ def test_csp_privacy_and_bounded_motion(page, live_server, observations, snapsho
     for request in observations["requests"]:
         url = urlsplit(request.url)
         assert (url.scheme, url.netloc) == (origin.scheme, origin.netloc)
-        assert request.resource_type in {"document", "stylesheet", "script", "image"}
+        assert request.resource_type in {"document", "stylesheet", "script", "image", "font"}
         assert request.method == "GET"
 
 
@@ -679,7 +712,10 @@ def test_local_axe_accessibility(page, live_server, project_root, width, scheme)
     page.evaluate(axe_path.read_text(encoding="utf-8"))
     for state in ("title", "route", "quiet", "extra", "hobbies"):
         if state == "route":
-            page.locator("#route > summary").click()
+            if width < 1100:
+                page.locator("#route-toggle").click()
+            else:
+                page.locator("#route a").nth(3).focus()
         elif state == "quiet":
             page.keyboard.press("Escape")
             go_to_stop(page, "moment-unexpected-detour")
@@ -724,8 +760,8 @@ def test_text_enlargement_keeps_everything_reachable(page, live_server, story_do
     for summary in page.locator("#epilogue details > summary").all():
         summary.click()
     assert page.evaluate("document.documentElement.scrollWidth") <= 320
-    page.locator("#route > summary").click()
-    menu = page.locator("#route nav").bounding_box()
+    page.locator("#route-toggle").click()
+    menu = page.locator("#route-list").bounding_box()
     assert menu["x"] >= 0 and menu["x"] + menu["width"] <= 320
     assert page.evaluate("document.documentElement.scrollWidth") <= 320
 

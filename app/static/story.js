@@ -1,5 +1,5 @@
 // Progressive enhancement only: the server HTML is already the complete story.
-// This module turns it into one scrolling world, and backs out (leaving the
+// This module turns it into a two-screen scrolling game, and backs out (leaving the
 // linear document) whenever the page or its data is not what it expects.
 
 const TILE_WIDTH = 320;
@@ -9,6 +9,31 @@ const TILE_GAP = 8;
 const MARKER_HALF_WIDTH = 16;
 // Scene units kept between an extra's window and the edge of the view.
 const EDGE_MARGIN = 12;
+// How fast each depth layer moves relative to the scene.
+const CLOUD_SPEED = 0.6;
+const FRONT_SPEED = 1.3;
+// Daylight across the whole journey as [progress, red, green, blue] multiply
+// tints: a pink dawn in Goa, plain day through the working years, and a golden
+// afternoon at home. Deliberately not a sunset: the story is not winding down.
+const DAYLIGHT = [
+  [0, 250, 230, 228],
+  [0.22, 255, 255, 255],
+  [0.8, 255, 255, 255],
+  [1, 255, 226, 178],
+];
+
+/** Multiply tint for a journey progress between 0 and 1. */
+export function daylight(progress) {
+  const at = Math.min(Math.max(progress, 0), 1);
+  const next = DAYLIGHT.findIndex(([stop]) => stop >= at);
+  if (next <= 0) return DAYLIGHT[0].slice(1);
+  const [fromStop, ...from] = DAYLIGHT[next - 1];
+  const [toStop, ...to] = DAYLIGHT[next];
+  const share = (at - fromStop) / (toStop - fromStop);
+  return from.map((channel, index) =>
+    Math.round(channel + (to[index] - channel) * share),
+  );
+}
 const TILE_IDS = ["goa", "pune", "san-jose", "bay-area", "san-jose-home"];
 const STAT_KEYS = [
   "coding",
@@ -155,7 +180,11 @@ function start() {
   const marker = document.getElementById("marker");
   const place = document.getElementById("place");
   const route = document.getElementById("route");
+  const routeToggle = document.getElementById("route-toggle");
   const routeCount = document.getElementById("route-count");
+  const light = document.getElementById("light");
+  const clouds = document.getElementById("layer-clouds");
+  const front = document.getElementById("layer-front");
   if (
     !journey ||
     !stage ||
@@ -163,7 +192,11 @@ function start() {
     !marker ||
     !place ||
     !route ||
-    !routeCount
+    !routeToggle ||
+    !routeCount ||
+    !light ||
+    !clouds ||
+    !front
   )
     return;
   // A stale or missing stylesheet cannot lay out the world; stay linear.
@@ -213,7 +246,6 @@ function start() {
   let unit = 1;
   // Left edge of the visible scene at each stop, in scene units.
   let cameras = stops.map(() => 0);
-  let overlay = false;
   let tops = [];
   let end = 0;
   let active = -1;
@@ -250,18 +282,12 @@ function start() {
         ];
       }
     }
-    // Wide layout: the stage is the whole window, so frame the scene in the
-    // space the placard leaves free rather than behind it.
-    overlay = stage.clientHeight >= window.innerHeight - 1;
     const width = viewport.clientWidth;
     const visible = width / unit;
-    const card = sections[0].querySelector(".card");
-    const cardRight = overlay && card ? card.getBoundingClientRect().right : 0;
-    const focus = width > 0 ? (cardRight + width) / 2 / width : 0.5;
     const total = worldX(TILE_IDS.at(-1), TILE_WIDTH);
     const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
     cameras = spans.map(([left, right], index) => {
-      let camera = (left + right) / 2 - visible * focus;
+      let camera = (left + right) / 2 - visible / 2;
       // Keep every extra on screen when the scene is wide enough to hold them.
       if (right - left + 2 * EDGE_MARGIN <= visible) {
         camera = clamp(
@@ -326,13 +352,15 @@ function start() {
     for (const hotspot of hotspots) {
       hotspot.hidden = Number(hotspot.dataset.screen) !== index;
     }
+    sections.forEach((section, sectionIndex) => {
+      section.classList.toggle("is-current", sectionIndex === index);
+    });
   }
 
   function render() {
     frame = 0;
-    const readingTop = overlay ? 0 : stage.clientHeight;
-    const line =
-      window.scrollY + readingTop + (window.innerHeight - readingTop) * 0.5;
+    // A stop becomes current when its step is halfway up the window.
+    const line = window.scrollY + window.innerHeight * 0.5;
     const { index, travel } = locate(tops, end, line);
     if (index !== active) activate(index);
 
@@ -344,20 +372,33 @@ function start() {
     const nextIndex = Math.min(index + 1, stops.length - 1);
     const camera =
       cameras[index] + (cameras[nextIndex] - cameras[index]) * progress;
-    world.style.transform = `translate3d(${-Math.round(camera * unit)}px, 0, 0)`;
+    const shift = (speed) =>
+      `translate3d(${-Math.round(camera * unit * speed)}px, 0, 0)`;
+    world.style.transform = shift(1);
+    clouds.style.transform = shift(CLOUD_SPEED);
+    front.style.transform = shift(FRONT_SPEED);
     placeInWorld(marker, x, y);
+    const [red, green, blue] = daylight(
+      (index + progress) / (stops.length - 1),
+    );
+    light.style.backgroundColor = `rgb(${red}, ${green}, ${blue})`;
   }
 
   const schedule = () => {
     if (!frame) frame = requestAnimationFrame(render);
   };
 
-  function goTo(index) {
+  function goTo(index, instant = false) {
     const target = sections[Math.min(Math.max(index, 0), sections.length - 1)];
     target.scrollIntoView({
-      behavior: reducedMotion.matches ? "auto" : "smooth",
+      behavior: instant || reducedMotion.matches ? "auto" : "smooth",
       block: "start",
     });
+  }
+
+  function setRouteOpen(open) {
+    route.classList.toggle("is-open", open);
+    routeToggle.setAttribute("aria-expanded", String(open));
   }
 
   function openExtra(hotspot) {
@@ -383,6 +424,7 @@ function start() {
   for (const element of details) element.open = false;
   for (const hint of journey.querySelectorAll(".scroll-hint"))
     hint.hidden = false;
+  routeToggle.hidden = false;
   root.classList.add("is-world");
 
   for (const hotspot of hotspots) {
@@ -395,14 +437,24 @@ function start() {
     });
   }
 
+  routeToggle.addEventListener("click", () => {
+    setRouteOpen(!route.classList.contains("is-open"));
+  });
   route.addEventListener("click", (event) => {
-    if (event.target.closest("a")) route.open = false;
+    if (event.target.closest("a")) setRouteOpen(false);
+  });
+
+  // Dialogue boxes for other stops are hidden but stay in the tab order, so
+  // tabbing past the last link of one stop travels to the next.
+  journey.addEventListener("focusin", (event) => {
+    const index = sections.indexOf(event.target.closest("[data-stop]"));
+    if (index !== -1 && index !== active) goTo(index, true);
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && route.open) {
-      route.open = false;
-      route.querySelector("summary").focus();
+    if (event.key === "Escape" && route.classList.contains("is-open")) {
+      setRouteOpen(false);
+      routeToggle.focus();
       return;
     }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)

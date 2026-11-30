@@ -1,3 +1,15 @@
+/* Pixelify Sans, SIL Open Font License 1.1; see docs/licenses. Self-hosted so
+   the page makes no third-party request. */
+@font-face {
+  font-family: "Pixelify Sans";
+  src: url("fonts/pixelify-sans.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+  /* Digits are left out on purpose: this face draws 7 and 5 too much like
+     other shapes for stats and dates, so numerals fall back to the system font. */
+  unicode-range: U+0020-002F, U+003A-024F, U+2010-2027;
+}
+
 /*
  * Base rules describe a complete linear document: every paragraph, extra and
  * stat is visible without JavaScript and in print. The scrolling world is
@@ -16,9 +28,11 @@
   --up: #2f6a47;
   --line: #1f2d27;
   --pip: #cfc6a6;
-  --display:
-    ui-rounded, "SF Pro Rounded", "Hiragino Maru Gothic ProN",
-    "Arial Rounded MT Bold", system-ui, sans-serif;
+  --display: "Pixelify Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --gold: #d8a54b;
+  --console: #16211c;
+  /* Number on the dark date tab; the tab inverts in dark mode, so this does too. */
+  --tab-number: #e8b85a;
   --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --stage-h: 46dvh;
 }
@@ -33,6 +47,7 @@
     --up: #8fcc9f;
     --line: #f1ead6;
     --pip: #3a4a41;
+    --tab-number: #8a4a12;
   }
 }
 
@@ -79,32 +94,26 @@ h1,
 h2 {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.05;
-  letter-spacing: -0.02em;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 
 h1 {
-  font-size: clamp(2.5rem, 6vw, 4.25rem);
+  font-size: clamp(2.5rem, 6vw, 4rem);
 }
 
 h2 {
-  font-size: clamp(1.75rem, 3.4vw, 2.5rem);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
 }
 
 p {
   margin: 0;
 }
 
-/* Top bar */
+/* Top bar: in the linear document the route is a plain table of contents. */
 .topbar {
-  display: flex;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
   max-width: 42rem;
   margin: 0 auto;
   padding: 1rem;
@@ -114,80 +123,26 @@ p {
   display: inline-flex;
   align-items: center;
   min-height: 48px;
-  padding: 0 0.875rem;
-  border: 2px solid var(--line);
-  background: var(--paper);
   font-family: var(--display);
-  font-weight: 800;
+  font-size: 1.25rem;
+  font-weight: 600;
   text-decoration: none;
 }
 
-.route {
-  position: relative;
-  max-width: 100%;
-  /* Stay on the right edge even when large text wraps the bar onto two rows,
-     so the menu below never opens off-screen. */
-  margin-left: auto;
-}
-
-.route summary {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0 0.5rem;
-  min-height: 48px;
-  padding: 0 0.875rem;
-  border: 2px solid var(--line);
-  background: var(--paper);
-  font-weight: 700;
-  cursor: pointer;
-  list-style: none;
-}
-
-.route summary::-webkit-details-marker {
+.route-toggle {
   display: none;
 }
 
-.route summary::after {
-  content: "";
-  width: 0.5rem;
-  height: 0.5rem;
-  border-right: 2px solid currentColor;
-  border-bottom: 2px solid currentColor;
-  transform: translateY(-2px) rotate(45deg);
-}
-
-.route[open] summary::after {
-  transform: translateY(2px) rotate(-135deg);
-}
-
-.route-count {
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-
-.route nav {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 0.5rem);
-  right: 0;
-  width: min(22rem, calc(100vw - 2rem));
-  max-height: min(80dvh, 46rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 2px solid var(--line);
-  background: var(--paper);
-}
-
 .route ol {
-  margin: 0;
+  margin: 0.5rem 0 0;
   padding: 0;
   list-style: none;
   counter-reset: stop;
+  border-top: 2px solid var(--line);
 }
 
-.route li + li {
-  border-top: 1px solid var(--pip);
+.route li {
+  border-bottom: 1px solid var(--pip);
 }
 
 .route a {
@@ -195,7 +150,7 @@ p {
   grid-template-columns: 2rem minmax(0, 1fr);
   align-items: baseline;
   min-height: 48px;
-  padding: 0.625rem 0.875rem;
+  padding: 0.5rem 0;
   text-decoration: none;
   counter-increment: stop;
 }
@@ -204,17 +159,8 @@ p {
   content: counter(stop, decimal-leading-zero);
   grid-row: span 2;
   color: var(--muted);
+  font-family: var(--display);
   font-variant-numeric: tabular-nums;
-  font-size: 0.8125rem;
-}
-
-.route a[aria-current="true"] {
-  background: var(--page);
-}
-
-.route a[aria-current="true"]::before {
-  color: var(--accent);
-  font-weight: 700;
 }
 
 .route-period {
@@ -250,8 +196,6 @@ p {
   max-width: 42rem;
   margin: 0 auto;
   padding: 0 1rem 3rem;
-  /* The tilted stamp's corners may poke past the column; clip, don't scroll. */
-  overflow-x: clip;
 }
 
 .stop {
@@ -296,7 +240,8 @@ p {
 .period-number {
   margin-right: 0.375rem;
   color: var(--accent);
-  font-weight: 800;
+  font-family: var(--display);
+  font-size: 1rem;
 }
 
 .lead {
@@ -326,17 +271,23 @@ p {
   font-weight: 600;
 }
 
-/* A milestone reads as an inked stamp, not another paragraph. */
+/* A milestone is one gold-starred line, the way a game announces an unlock. */
 .stamp {
-  display: inline-block;
-  max-width: 100%;
-  padding: 0.25rem 0.625rem;
-  border: 2px dashed var(--accent);
   color: var(--accent);
   font-family: var(--display);
-  font-size: 0.9375rem;
-  font-weight: 800;
-  transform: rotate(-1.5deg);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.stamp::before {
+  content: "";
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.5rem;
+  background: var(--gold);
+  outline: 2px solid var(--ink);
+  transform: rotate(45deg);
 }
 
 .more > summary,
@@ -365,7 +316,7 @@ p {
   height: 1.5rem;
   border: 2px solid currentColor;
   font-family: var(--display);
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -448,7 +399,7 @@ p {
   margin: 0.75rem 0 0;
   font-family: var(--display);
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .pla-meme img {
@@ -503,37 +454,114 @@ p {
   font-size: 2.5rem;
 }
 
-/* Scrolling world */
+/*
+ * Scrolling world: a two-screen game. The scene is pinned on top; a console
+ * below holds one docked dialogue box and the stat bars. Stops stay in the
+ * document as full-height scroll steps, and the script shows the dialogue of
+ * whichever stop the reader has scrolled to.
+ */
 @media screen {
+  html.is-world body {
+    background: var(--console);
+  }
+
+  .is-world .wordmark,
+  .is-world .site-footer,
+  .is-world .postcard {
+    display: none;
+  }
+
   .is-world .topbar {
     position: fixed;
-    z-index: 4;
+    z-index: 5;
+    top: 0;
+    right: 0;
+    max-width: none;
+    margin: 0;
+    padding: max(0.5rem, env(safe-area-inset-top))
+      max(0.5rem, env(safe-area-inset-right)) 0 0;
+  }
+
+  /* Pixel frame shared by the dialogue box, stat sheet and menu: a dark rim,
+     a paper gap, then a thin inner line, with stepped corners. */
+  .is-world .card,
+  .is-world .route-toggle,
+  .is-world .route ol {
+    border: 4px solid var(--line);
+    background: var(--paper);
+    box-shadow:
+      inset 0 0 0 3px var(--paper),
+      inset 0 0 0 5px var(--gold);
+    clip-path: polygon(
+      4px 0,
+      calc(100% - 4px) 0,
+      calc(100% - 4px) 4px,
+      100% 4px,
+      100% calc(100% - 4px),
+      calc(100% - 4px) calc(100% - 4px),
+      calc(100% - 4px) 100%,
+      4px 100%,
+      4px calc(100% - 4px),
+      0 calc(100% - 4px),
+      0 4px,
+      4px 4px
+    );
+  }
+
+  /* Stops menu: a button and drop-down on narrow screens. */
+  .is-world .route-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0 0.875rem;
+    color: var(--ink);
+    font: 600 1rem var(--display);
+    cursor: pointer;
+  }
+
+  .route-count {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .is-world .route ol {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: max(0.5rem, env(safe-area-inset-right));
+    display: none;
+    width: min(21rem, calc(100vw - 1rem));
+    max-height: calc(100dvh - 5rem);
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .is-world .route.is-open ol {
+    display: block;
+  }
+
+  .is-world .route li:last-child {
+    border-bottom: 0;
+  }
+
+  .route a[aria-current="true"] .route-title {
+    color: var(--accent);
+  }
+
+  /* Top screen */
+  .is-world .stage {
+    position: fixed;
+    z-index: 2;
     top: 0;
     right: 0;
     left: 0;
-    max-width: none;
-    padding: max(0.75rem, env(safe-area-inset-top))
-      max(0.75rem, env(safe-area-inset-right)) 0
-      max(0.75rem, env(safe-area-inset-left));
-    pointer-events: none;
-  }
-
-  .is-world .topbar > * {
-    pointer-events: auto;
-  }
-
-  .is-world .stage {
-    position: sticky;
-    z-index: 2;
-    top: 0;
     display: flex;
     flex-direction: column;
     height: var(--stage-h);
-    border-bottom: 2px solid var(--line);
     background: #1f2d27;
   }
 
-  /* On narrow screens the sheet sits under the scene, never over the road. */
   .viewport {
     position: relative;
     flex: 1;
@@ -541,13 +569,30 @@ p {
     overflow: hidden;
   }
 
-  .world {
+  .world,
+  .layer {
     position: absolute;
     top: 0;
     left: 0;
-    width: calc(1632 * var(--u, 2px));
     height: calc(180 * var(--u, 2px));
     will-change: transform;
+  }
+
+  .world {
+    width: calc(1632 * var(--u, 2px));
+  }
+
+  /* Depth: clouds drift slower than the scene, the foreground faster. */
+  .layer {
+    pointer-events: none;
+  }
+
+  .layer-clouds {
+    width: calc(1800 * var(--u, 2px));
+  }
+
+  .layer-front {
+    width: calc(2130 * var(--u, 2px));
   }
 
   .tiles {
@@ -626,13 +671,23 @@ p {
     box-shadow: 0 0 0 6px rgb(255 215 106 / 70%);
   }
 
-  /* Quiet chapters cool the scene instead of adding words about mood. */
+  /* Daylight: the script tints this from dawn in Goa to a golden afternoon. */
+  .light,
   .veil {
     position: absolute;
     inset: 0;
+    pointer-events: none;
+  }
+
+  .light {
+    background: #fff;
+    mix-blend-mode: multiply;
+  }
+
+  /* Quiet chapters cool the scene instead of adding words about mood. */
+  .veil {
     background: #5f6f7a;
     opacity: 0;
-    pointer-events: none;
     transition: opacity 0.6s;
   }
 
@@ -640,13 +695,14 @@ p {
     opacity: 0.3;
   }
 
-  /* Character sheet */
+  /* Stat bars */
   .sheet {
     padding: 0.375rem max(0.75rem, env(safe-area-inset-right)) 0.375rem
       max(0.75rem, env(safe-area-inset-left));
-    border-top: 2px solid var(--line);
+    border-top: 4px solid var(--line);
     background: var(--paper);
     font-size: 0.75rem;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 
@@ -671,23 +727,19 @@ p {
     gap: 0 0.25rem;
   }
 
-  .stat-name {
-    font-weight: 700;
-  }
-
   .stat-value {
     grid-column: 2;
     grid-row: 1;
     justify-self: end;
-    font-weight: 800;
+    font-weight: 600;
   }
 
   .stat-pips {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: repeat(10, 1fr);
-    gap: 1px;
-    height: 6px;
+    gap: 2px;
+    height: 8px;
   }
 
   .stat-pips i {
@@ -704,7 +756,7 @@ p {
     grid-column: 1 / -1;
     height: 1rem;
     line-height: 1rem;
-    font-weight: 800;
+    font-weight: 600;
   }
 
   .stat-delta.up {
@@ -715,109 +767,209 @@ p {
     color: var(--accent);
   }
 
-  /* Stops */
+  /* Scroll steps and the docked dialogue box */
   .is-world .stops {
     max-width: none;
     padding: 0;
   }
 
   .is-world .stop {
-    min-height: calc(100dvh - var(--stage-h));
-    padding: 1.5rem max(1rem, env(safe-area-inset-right)) 2.5rem
-      max(1rem, env(safe-area-inset-left));
-    border-top: 0;
-    scroll-margin-top: var(--stage-h);
-  }
-
-  .is-world .stop + .stop {
-    border-top: 2px solid var(--pip);
+    height: 100dvh;
+    padding: 0;
+    border: 0;
   }
 
   .is-world .card {
-    max-width: 34rem;
-    margin: 0 auto;
-  }
-
-  .is-world .postcard {
-    display: none;
-  }
-
-  .is-world .extra {
-    scroll-margin-top: calc(var(--stage-h) + 1rem);
-  }
-
-  .is-world .site-footer {
-    max-width: none;
-    position: relative;
+    position: fixed;
     z-index: 3;
-    background: var(--page);
-  }
-}
-
-/* Wide screens: the world fills the window and each stop is a placard over it. */
-@media screen and (min-width: 1100px) and (min-height: 600px) {
-  :root {
-    --stage-h: 100dvh;
-  }
-
-  .is-world .stage {
-    border-bottom: 0;
-  }
-
-  .is-world .stops {
-    position: relative;
-    z-index: 3;
-    margin-top: -100dvh;
+    top: var(--stage-h);
+    right: 0;
+    bottom: 0;
+    left: 0;
+    margin: 0.375rem;
+    padding: 1rem 1.125rem max(1rem, env(safe-area-inset-bottom));
+    overflow-y: auto;
+    /* Every dialogue stays in the document for keyboard and assistive
+       technology; only the current one is shown or clickable. */
+    opacity: 0;
     pointer-events: none;
   }
 
-  .is-world .stop {
-    display: flex;
-    align-items: flex-end;
-    min-height: 100dvh;
-    padding: 6rem 0 3rem clamp(1.5rem, 4vw, 4rem);
-    scroll-margin-top: 0;
-  }
-
-  .is-world .stop + .stop {
-    border-top: 0;
-  }
-
-  .is-world .card {
-    width: min(31rem, 42vw);
-    margin: 0;
-    padding: 1.5rem 1.75rem 1.75rem;
-    border: 2px solid var(--line);
-    border-top-width: 10px;
-    background: var(--paper);
+  .is-world .stop.is-current .card {
+    opacity: 1;
     pointer-events: auto;
   }
 
-  .is-world .extra {
-    scroll-margin-top: 6rem;
+  .is-world .card h1,
+  .is-world .card h2 {
+    font-size: clamp(1.5rem, 5.5vw, 2rem);
   }
 
-  .viewport {
+  /* Dates and place names stay in the system font: the pixel face closes up
+     at label sizes (its C reads as O), and these are facts, not decoration. */
+  .is-world .period {
+    display: inline-block;
+    padding: 0.1875rem 0.5rem;
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .is-world .period-number {
+    color: var(--tab-number);
+  }
+
+  .is-world .lead {
+    max-width: 60ch;
+  }
+
+  .is-world .extra {
+    scroll-margin: 1rem;
+  }
+}
+
+/* Wide screens: the console becomes one band with the dialogue box beside the stats. */
+@media screen and (min-width: 1100px) and (min-height: 600px) {
+  :root {
+    --stage-h: 72dvh;
+  }
+
+  /* Stops menu becomes a rail of dots down the right edge of the scene. */
+  .is-world .topbar {
+    top: 0;
+    bottom: calc(100dvh - var(--stage-h));
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem 0 0;
+    pointer-events: none;
+  }
+
+  .is-world .route-toggle {
+    display: none;
+  }
+
+  .is-world .route ol {
+    position: static;
+    display: block;
+    width: auto;
+    max-height: none;
+    padding: 0;
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    clip-path: none;
+    pointer-events: auto;
+  }
+
+  .is-world .route li {
+    position: relative;
+    border: 0;
+  }
+
+  .is-world .route a {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .is-world .route a::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    background: #fbf6e6;
+    outline: 2px solid #1f2d27;
+  }
+
+  .is-world .route a[aria-current="true"]::before {
+    background: var(--accent);
+  }
+
+  /* Labels stay readable to assistive technology but are clipped from view;
+     a dot's title appears beside it on hover or keyboard focus. */
+  .is-world .route a > span {
     position: absolute;
-    inset: 0;
+    top: 50%;
+    right: calc(100% + 0.75rem);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    transform: translateY(-50%);
+  }
+
+  .is-world .route a:hover > .route-title,
+  .is-world .route a:focus-visible > .route-title {
+    width: max-content;
+    height: auto;
+    padding: 0.25rem 0.5rem;
+    background: #1f2d27;
+    color: #fbf6e6;
+    font-size: 0.875rem;
+    clip-path: none;
+  }
+
+  .is-world .card {
+    top: auto;
+    right: 19.5rem;
+    bottom: 1rem;
+    left: 1.5rem;
+    display: grid;
+    grid-template-columns: minmax(15rem, 24rem) minmax(0, 1fr);
+    align-content: start;
+    gap: 0.625rem 2.5rem;
+    min-height: calc(100dvh - var(--stage-h) - 2rem);
+    max-height: 80dvh;
+    margin: 0;
+    padding: 1.25rem 1.75rem 1.5rem;
+  }
+
+  .is-world .card > * {
+    grid-column: 2;
+    margin-top: 0;
+  }
+
+  .is-world .card > .period {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .is-world .card > h1,
+  .is-world .card > h2 {
+    grid-column: 1;
+    grid-row: 2 / span 4;
+    font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+  }
+
+  .is-world .card > .lead {
+    grid-row: 1 / span 2;
   }
 
   .sheet {
-    position: absolute;
-    right: clamp(1.5rem, 4vw, 4rem);
-    bottom: 3rem;
-    width: 15rem;
-    padding: 0.875rem 1rem 1rem;
-    border: 2px solid var(--line);
-    font-size: 0.8125rem;
+    position: fixed;
+    right: 1.5rem;
+    bottom: 1rem;
+    width: 17rem;
+    min-height: calc(100dvh - var(--stage-h) - 2rem);
+    padding: 1rem 1.125rem;
+    border: 4px solid var(--line);
+    box-shadow:
+      inset 0 0 0 3px var(--paper),
+      inset 0 0 0 5px var(--gold);
+    font-family: var(--display);
+    font-size: 1.0625rem;
+    font-weight: 400;
   }
 
   .sheet-place {
     display: block;
     margin-bottom: 0.625rem;
-    font-family: var(--display);
-    font-size: 1.125rem;
-    font-weight: 800;
+    font-size: 1.25rem;
+    font-weight: 600;
   }
 
   .sheet-stats {
@@ -826,14 +978,14 @@ p {
   }
 
   .sheet-stats li {
-    grid-template-columns: 3.25rem 1fr 1.25rem 2.25rem;
+    grid-template-columns: 3.75rem 1fr 1.25rem 2.25rem;
     align-items: center;
     gap: 0 0.5rem;
   }
 
   .stat-pips {
     grid-column: 2;
-    height: 8px;
+    height: 10px;
   }
 
   .stat-value {
@@ -857,6 +1009,20 @@ p {
 
   .stage[data-stop="fog-arrives"] .virus {
     animation: drift 1.8s steps(6) 1;
+  }
+
+  /* A new line of dialogue pops in, as it would in a game. */
+  .is-world .stop.is-current .card {
+    animation: pop 0.16s steps(2) 1;
+  }
+}
+
+@keyframes pop {
+  0% {
+    transform: translateY(6px);
+  }
+  100% {
+    transform: translateY(0);
   }
 }
 
@@ -906,7 +1072,7 @@ p {
 }
 
 @media print {
-  .topbar,
+  .route,
   .scroll-hint {
     display: none;
   }

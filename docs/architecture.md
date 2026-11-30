@@ -38,9 +38,20 @@ Design.
 - Stat state (`deriveStop`): index 0 is the opening snapshot, 1..12 the authored `stats_after`, 13 the ending holding the final snapshot with the home scene. Snapshots are absolute, never summed.
 - Text budget: a stop's lead is its first authored paragraph, unchanged. Two paragraph breaks were moved (SJSU, Bots) and the ending's first paragraph was split in the template so leads are one or two sentences. No sentence was added, removed, or reworded.
 - Failure model: the script enhances only if the stylesheet sentinel, the projection shape, the stop ids and order, five tiles, five sheet rows, and thirteen route links all match. Any mismatch leaves the linear document. There is no fail-closed gate and nothing waits on an event, so there is no liveness bound to state.
-- Security: no new route, input, dependency, remote resource, storage, or CSP change. Positions are applied through CSSOM transforms and one custom property, which the enforced `style-src-attr 'none'` policy permits. The runtime image still holds the same 16 files.
+- Security: no new route, input, dependency, remote resource, storage, or CSP change. Positions are applied through CSSOM transforms and one custom property, which the enforced `style-src-attr 'none'` policy permits. The runtime image still held the same 16 files (17 since the Two-Screen Revision added a font).
 
 Deviations from the previously approved contract, all owner-authorized by the redesign request: the fixed-viewport game, Start/Next/Back, swipe handling, the Chapters overlay, the 24-record Quest log and its visited/found journal, scene popups, named topics, per-topic home marker positions, and milestone descriptions are retired. Summaries, beat labels, and badge descriptions remain in validated JSON but are not rendered.
+
+**Two-Screen Revision**
+After seeing the scrolling world live, the owner said it still felt generated and asked what could be done. Diagnosis, main session: every element was a 2px bordered box floating over the picture; the text was a web card in a system font, unrelated to the pixels; and the only motion was a pan. He approved four changes and the font download on 2026-11-26.
+
+- **Docked dialogue box.** Stops are now empty full-height scroll steps. Each stop's `.card` is `position: fixed` in one dock below the scene; the script marks one stop `is-current` and CSS shows only that card. Activation is uniform: a stop is current once its step is halfway up the window, and the walk fills the 45% of a step before that, so the dialogue changes as the object arrives. All cards remain in the DOM and tab order; a `focusin` on a hidden card jumps to its stop. The box scrolls internally when More is open, which replaces page growth. Considered and rejected: sticky-bottom cards (a card taller than the window cannot be scrolled, and switching to static on open makes it jump) and keeping flowing cards (the previous look).
+- **Scene scale.** The scene is fixed at 72dvh on wide screens and 46dvh on narrow ones instead of filling the window, so the road and object are never behind the dialogue box. The camera now centres on the object-and-extras span; the placard-avoidance logic is gone.
+- **Pixel frame and type.** One shared frame (dark rim, paper gap, gold inner line, stepped corners via `clip-path`) for the dialogue box, the wide stat sheet, and the phone menu. Pixelify Sans is self-hosted with a `unicode-range` that omits digits; it is used only at 16px and above. `.ttf` joined the static extension allowlist, the font is a required startup asset, and the image holds 17 files.
+- **Navigation.** The native `<details>` menu became a `<nav>` with one list: a script-revealed toggle on narrow screens, a dot rail on wide screens, a table of contents without script. Dot labels are clipped rather than `display: none` so links keep accessible names; axe caught the first attempt.
+- **Depth and light.** Two decorative inline SVG layers translate at 0.6x and 1.3x of the camera. A full-scene element with `mix-blend-mode: multiply` takes a colour from `daylight(progress)`, a pure function over the journey. The existing art was not edited or split.
+
+Unchanged: content, schema, stat snapshots, validation, routes, CSP, the linear fallback, and the failure model. CSP already allowed `font-src 'self'`.
 
 **Experience Contract**
 

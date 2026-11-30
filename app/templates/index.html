@@ -34,14 +34,14 @@
 {% endmacro %}
 <header class="topbar">
   <a class="wordmark" href="#top">Pranav Prem</a>
-  <details class="route" id="route">
-    <summary><span class="route-label">Stops</span> <span class="route-count" id="route-count" aria-hidden="true"></span></summary>
-    <nav aria-label="Story stops"><ol>
+  <nav class="route" id="route" aria-label="Story stops">
+    <button type="button" class="route-toggle" id="route-toggle" aria-controls="route-list" aria-expanded="false" hidden><span class="route-label">Stops</span> <span class="route-count" id="route-count" aria-hidden="true"></span></button>
+    <ol id="route-list">
       {% for quest in story.quests if quest.kind == 'story' %}
       <li><a href="{{ quest.href }}"><span class="route-period">{{ quest.period_label }}</span><span class="route-title">{{ quest.heading }}</span></a></li>
       {% endfor %}
-    </ol></nav>
-  </details>
+    </ol>
+  </nav>
 </header>
 <main class="journey" id="journey" data-game="{{ game | tojson | forceescape }}">
   <svg class="sprite-definitions" aria-hidden="true" focusable="false" width="0" height="0">
@@ -88,6 +88,19 @@
         <button type="button" class="hotspot" data-extra-target="{{ discovery.id }}" data-screen="{{ discovery.screen_index }}" data-x="{{ discovery.position.x }}" data-y="{{ discovery.position.y }}" aria-controls="discovery-{{ discovery.id }}" aria-expanded="false" aria-label="Extra: {{ discovery.heading }}" hidden><span class="glint" aria-hidden="true"></span></button>
         {% endfor %}
       </div>
+      <svg class="layer layer-clouds" id="layer-clouds" viewBox="0 0 1800 180" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+        <defs><path id="drift-cloud" d="M0 8h7V3h13V0h12v4h11v4h8v6H0z"/></defs>
+        {% for x in range(40, 1800, 170) %}<use href="#drift-cloud" x="{{ x + (x * 53) % 60 }}" y="{{ 3 + (x * 29) % 22 }}" fill="#fbf7e6" opacity=".85"/>{% endfor %}
+      </svg>
+      <svg class="layer layer-front" id="layer-front" viewBox="0 0 2130 180" aria-hidden="true" focusable="false" shape-rendering="crispEdges">
+        <defs>
+          <g id="front-bush"><path d="M0 14V7h4V3h9V0h8v4h6v5h4v5z" fill="#2c4a3b"/><path d="M4 9h6V5h7v4h8v3H4z" fill="#3d6650"/></g>
+          <g id="front-tuft"><path d="M0 12V5h3v4h3V0h3v7h3V3h3v9z" fill="#2c4a3b"/></g>
+        </defs>
+        <path d="M0 176h2130v4H0z" fill="#2c4a3b"/>
+        {% for x in range(12, 2130, 58) %}{% set kind = ['bush', 'tuft', 'tuft', 'tuft', 'bush', 'tuft', 'tuft'][loop.index0 % 7] %}<use href="#front-{{ kind }}" x="{{ x + (x * 37) % 23 }}" y="{{ 163 if kind == 'bush' else 165 }}"/>{% endfor %}
+      </svg>
+      <div class="light" id="light" aria-hidden="true"></div>
       <div class="veil" aria-hidden="true"></div>
     </div>
     <div class="sheet" id="sheet" aria-hidden="true">

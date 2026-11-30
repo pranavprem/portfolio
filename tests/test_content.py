@@ -3,6 +3,7 @@
 import json
 import re
 from copy import deepcopy
+from hashlib import sha256
 from xml.etree import ElementTree
 
 import pytest
@@ -340,7 +341,13 @@ def test_static_inventory_and_original_svg_safety():
             "art/san-jose-home.svg",
             "art/bay-area.svg",
             "art/pla-robot.svg",
+            "fonts/pixelify-sans.ttf",
         }
+    )
+    # The one binary asset is pinned by digest so it cannot be swapped unnoticed.
+    font = (content.STATIC_ROOT / "fonts/pixelify-sans.ttf").read_bytes()
+    assert sha256(font).hexdigest() == (
+        "9ba86cd010a4de309d263ceff8e8044092c9db7efda869620cb9ff1c4389e8a5"
     )
     for name in sorted(inventory):
         if not name.endswith(".svg"):

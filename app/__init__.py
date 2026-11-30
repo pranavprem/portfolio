@@ -100,6 +100,7 @@ def create_app(test_config: Mapping[str, object] | None = None) -> Flask:
     required_assets = {
         "story.css",
         "story.js",
+        "fonts/pixelify-sans.ttf",
         f"art/{document['epilogue_scene']['art_key']}.svg",
     } | {f"art/{region['art_key']}.svg" for region in document["regions"]}
     missing = required_assets - assets
@@ -154,7 +155,11 @@ def create_app(test_config: Mapping[str, object] | None = None) -> Flask:
     def static_asset(filename):
         if filename not in assets:
             abort(404)
-        return send_from_directory(STATIC_ROOT, filename, conditional=True, max_age=3600)
+        # Slim base images have no MIME entry for fonts and would send octet-stream.
+        mimetype = "font/ttf" if filename.endswith(".ttf") else None
+        return send_from_directory(
+            STATIC_ROOT, filename, conditional=True, max_age=3600, mimetype=mimetype
+        )
 
     @app.errorhandler(HTTPException)
     def http_error(error):
