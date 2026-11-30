@@ -257,6 +257,15 @@ docker compose --project-name portfolio --env-file "/absolute/protected/portfoli
 
 This deliberately takes the public site offline. Do not use `down` as a prerequisite for routine replacement, and do not remove retained rollback images.
 
+**GitHub Pages Copy**
+The same page is published as static files at `https://pranavprem.github.io/portfolio/`. It exists as a second route for networks that block the primary domain; the NAS deployment does not depend on it.
+
+- `.github/workflows/pages.yml` runs on every push to `main` (and on manual dispatch). It installs only `requirements.txt`, runs the exporter, and deploys the result with GitHub's Pages actions, pinned by commit.
+- `tools/export_static.py <empty-directory>` renders `/` through the real app, rewrites `/static/...` URLs to relative ones so the site works under `/portfolio/`, inserts the app's Content-Security-Policy as a meta tag, and copies exactly the validated static inventory. It refuses to write into a non-empty directory.
+- Differences from the NAS copy: no custom response headers (so no `frame-ancestors`/`X-Frame-Options` clickjacking protection, `Referrer-Policy`, `Permissions-Policy`, or `nosniff`), no `/healthz`, and GitHub's default error page. The meta policy still blocks injected and third-party scripts; a browser test proves it.
+- Repository setting required once: Settings, Pages, Source "GitHub Actions". The root address `pranavprem.github.io` belongs to the owner's separate resume repository and is not touched.
+- To preview locally: export into a folder named `portfolio` inside an empty directory and serve that parent directory with `python -m http.server`.
+
 **Updates And Recovery**
 The base Compose file uses `build: .` and has no release-tagged `image:` setting. Its generated app image name is not a durable rollback identifier. Record the full reviewed commit, tested configuration, dependency/image pins, and built app image ID for each release; retain/tag or export the known-good image before replacing it. There is not yet a verified known-good release in this handoff.
 

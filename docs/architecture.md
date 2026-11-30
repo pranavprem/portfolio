@@ -53,6 +53,11 @@ After seeing the scrolling world live, the owner said it still felt generated an
 
 Unchanged: content, schema, stat snapshots, validation, routes, CSP, the linear fallback, and the failure model. CSP already allowed `font-src 'self'`.
 
+**Static Copy For GitHub Pages**
+Requested by the owner on 2026-11-30 after the primary domain proved unreachable from his employer's VPN. Options considered: replace his resume at the root of `pranavprem.github.io` (rejected: destroys an existing site), move the whole site to Pages and retire the NAS (rejected: not asked, and loses response headers), or publish a project-site copy at `/portfolio/` from this repository (chosen: nothing existing changes).
+
+The page is already one document plus an allowlisted asset set, so the export is the app's own response with two mechanical adjustments: relative asset URLs, and the policy as a meta tag. A test asserts that undoing those two adjustments yields the served HTML byte for byte, so the copy cannot drift from the app. The exporter fails closed on anything it does not recognise (a root-relative URL it did not rewrite, a missing policy, a missing charset anchor, a populated destination) rather than publishing a half-correct page; each failure exits immediately with an actionable message, so nothing can hang. Security trade-off, accepted for a public read-only page: header-only protections are absent on Pages.
+
 **Experience Contract**
 
 **Optional Detail Grouping**
